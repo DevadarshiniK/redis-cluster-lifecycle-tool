@@ -1,0 +1,38 @@
+# Guide (internal planning doc)
+GUIDE.md
+
+output/
+
+# SSH keys — never commit private keys
+infra/ansible_key
+infra/ansible_key.pub
+
+# Ansible runtime artifacts
+ansible/roles/redis/files/redis-*.tar.gz
+*.retry
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Logs
+logs/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.env
