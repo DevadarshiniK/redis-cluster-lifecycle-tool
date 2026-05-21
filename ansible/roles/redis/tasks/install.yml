@@ -1,0 +1,84 @@
+---
+- name: Check if redis-server exists
+  ansible.builtin.stat:
+    path: /usr/local/bin/redis-server
+  register: redis_binary
+
+- name: Get installed Redis version
+  ansible.builtin.shell: redis-server --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
+  args:
+    executable: /bin/bash
+  register: installed_redis_version
+  when: redis_binary.stat.exists
+  changed_when: false
+
+- name: Set already installed flag
+  ansible.builtin.set_fact:
+    redis_already_installed: >-
+      {{ redis_binary.stat.exists and
+         (installed_redis_version.stdout | default('')) == redis_version }}
+
+- name: Install build dependencies
+  ansible.builtin.apt:
+    name:
+      - build-essential
+      - tcl
+      - libssl-dev
+      - wget
+    state: present
+    update_cache: yes
+  when: not redis_already_installed
+
+- name: Create build directory
+  ansible.builtin.file:
+    path: "{{ redis_build_dir }}"
+    state: directory
+    mode: '0755'
+  when: not redis_already_installed
+
+- name: Download Redis tarball
+  ansible.builtin.get_url:
+    url: "https://download.redis.io/releases/redis-{{ redis_version }}.tar.gz"
+    dest: "{{ redis_build_dir }}/redis-{{ redis_version }}.tar.gz"
+    mode: '0644'
+  when: not redis_already_installed
+
+- name: Remove existing source directory for clean build
+  ansible.builtin.file:
+    path: "{{ redis_build_dir }}/redis-{{ redis_version }}"
+    state: absent
+  when: not redis_already_installed
+
+- name: Extract Redis tarball
+  ansible.builtin.unarchive:
+    src: "{{ redis_build_dir }}/redis-{{ redis_version }}.tar.gz"
+    dest: "{{ redis_build_dir }}"
+    remote_src: yes
+  when: not redis_already_installed
+
+- name: Compile Redis
+  ansible.builtin.shell: make MALLOC=libc
+  args:
+    chdir: "{{ redis_build_dir }}/redis-{{ redis_version }}"
+    executable: /bin/bash
+  when: not redis_already_installed
+
+- name: Install Redis binaries
+  ansible.builtin.shell: make install
+  args:
+    chdir: "{{ redis_build_dir }}/redis-{{ redis_version }}"
+    executable: /bin/bash
+  when: not redis_already_installed
+
+- name: Verify installed Redis version
+  ansible.builtin.shell: redis-server --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
+  args:
+    executable: /bin/bash
+  register: redis_version_check
+  changed_when: false
+
+- name: Assert Redis version matches requested
+  ansible.builtin.assert:
+    that: redis_version_check.stdout == redis_version
+    fail_msg: "Installed Redis {{ redis_version_check.stdout }} but expected {{ redis_version }}"
+    success_msg: "Redis {{ redis_version_check.stdout }} installed correctly"

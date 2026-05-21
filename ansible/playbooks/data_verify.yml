@@ -1,0 +1,40 @@
+---
+- name: Verify keys in Redis cluster
+  hosts: redis_masters[0]
+  vars:
+    num_keys: 1000
+    redis_port: 6379
+
+  tasks:
+    - name: Copy verify script to node
+      ansible.builtin.copy:
+        src: ../../scripts/verify_keys.py
+        dest: /tmp/verify_keys.py
+        mode: '0755'
+
+    - name: Run verify script
+      ansible.builtin.shell: >
+        python3 /tmp/verify_keys.py {{ num_keys }} {{ ansible_host }} {{ redis_port }}
+      args:
+        executable: /bin/bash
+      register: verify_output
+      failed_when: false
+
+    - name: Parse verify result
+      ansible.builtin.set_fact:
+        verify_result: "{{ verify_output.stdout | from_json }}"
+
+    - name: Print PASS result
+      ansible.builtin.debug:
+        msg: "PASS — {{ verify_result.total }}/{{ verify_result.total }} keys verified"
+      when: verify_result.pass | bool
+
+    - name: Print FAIL result
+      ansible.builtin.debug:
+        msg: "FAIL — {{ verify_result.missing }} missing, {{ verify_result.mismatched }} mismatched"
+      when: not (verify_result.pass | bool)
+
+    - name: Fail play if verification failed
+      ansible.builtin.fail:
+        msg: "Data verification failed — {{ verify_result.missing }} missing, {{ verify_result.mismatched }} mismatched"
+      when: not (verify_result.pass | bool)
