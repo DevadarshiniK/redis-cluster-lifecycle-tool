@@ -1,0 +1,54 @@
+---
+- name: Check if cluster is already formed
+  ansible.builtin.shell: redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info | grep 'cluster_state:ok'
+  args:
+    executable: /bin/bash
+  register: cluster_state_check
+  changed_when: false
+  failed_when: false
+
+- name: Set cluster already formed flag
+  ansible.builtin.set_fact:
+    cluster_already_formed: "{{ cluster_state_check.rc == 0 }}"
+
+- name: Skip cluster init if already formed
+  ansible.builtin.debug:
+    msg: "Cluster already formed, skipping init"
+  when: cluster_already_formed
+
+- name: Wait for all 6 nodes to be reachable
+  ansible.builtin.wait_for:
+    host: "{{ item }}"
+    port: "{{ redis_port }}"
+    timeout: 60
+  loop:
+    - 10.10.0.11
+    - 10.10.0.12
+    - 10.10.0.13
+    - 10.10.0.14
+    - 10.10.0.15
+    - 10.10.0.16
+  when: not cluster_already_formed
+
+- name: Create Redis cluster
+  ansible.builtin.shell: >
+    redis-cli --cluster create
+    10.10.0.11:{{ redis_port }}
+    10.10.0.12:{{ redis_port }}
+    10.10.0.13:{{ redis_port }}
+    10.10.0.14:{{ redis_port }}
+    10.10.0.15:{{ redis_port }}
+    10.10.0.16:{{ redis_port }}
+    --cluster-replicas 1
+    --cluster-yes
+  args:
+    executable: /bin/bash
+  register: cluster_create_output
+  when: not cluster_already_formed
+
+- name: Assert all 16384 slots covered
+  ansible.builtin.assert:
+    that: "'[OK] All 16384 slots covered' in cluster_create_output.stdout"
+    fail_msg: "Cluster creation failed: {{ cluster_create_output.stdout }}"
+    success_msg: "Cluster formed successfully — all 16384 slots covered"
+  when: not cluster_already_formed

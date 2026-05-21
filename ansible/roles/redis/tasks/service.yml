@@ -1,0 +1,20 @@
+---
+- name: Check if Redis is already running
+  ansible.builtin.shell: redis-cli -p {{ redis_port }} ping
+  args:
+    executable: /bin/bash
+  register: redis_ping
+  changed_when: false
+  failed_when: false
+
+- name: Start Redis server
+  ansible.builtin.shell: redis-server /etc/redis/redis.conf --daemonize yes
+  args:
+    executable: /bin/bash
+  when: redis_ping.stdout != "PONG"
+
+- name: Wait for Redis port to open
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ redis_port }}"
+    timeout: 30

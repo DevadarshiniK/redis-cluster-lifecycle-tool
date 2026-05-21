@@ -1,0 +1,37 @@
+---
+- name: Seed keys into Redis cluster
+  hosts: redis_masters[0]
+  vars:
+    num_keys: 1000
+    redis_port: 6379
+
+  tasks:
+    - name: Copy seed script to node
+      ansible.builtin.copy:
+        src: ../../scripts/seed_keys.py
+        dest: /tmp/seed_keys.py
+        mode: '0755'
+
+    - name: Run seed script
+      ansible.builtin.shell: >
+        python3 /tmp/seed_keys.py {{ num_keys }} {{ ansible_host }} {{ redis_port }}
+      args:
+        executable: /bin/bash
+      register: seed_output
+
+    - name: Print seed result
+      ansible.builtin.debug:
+        msg: "Seed complete — {{ seed_output.stdout }}"
+
+    - name: Get per-master key distribution
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+        grep master | grep -v slave | awk '{print $2, $9}'
+      args:
+        executable: /bin/bash
+      register: key_distribution
+      changed_when: false
+
+    - name: Print key distribution
+      ansible.builtin.debug:
+        msg: "Key distribution: {{ key_distribution.stdout_lines }}"

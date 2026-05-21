@@ -64,8 +64,10 @@ check_prereqs() {
 # ── Playbook runner ───────────────────────────────────────────────────────────
 run_playbook() {
   local playbook=$1; shift
-  local cmd=(ansible-playbook "ansible/playbooks/${playbook}" "$@")
-  "${cmd[@]}"
+  local repo_root
+  repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  local cmd=(ansible-playbook "playbooks/${playbook}" "$@")
+  (cd "${repo_root}/ansible" && "${cmd[@]}")
   local rc=$?
   if [[ $rc -ne 0 ]]; then
     print_error "Playbook ${playbook} failed (exit ${rc})"

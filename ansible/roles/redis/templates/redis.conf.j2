@@ -1,0 +1,13 @@
+port {{ redis_port }}
+bind {{ redis_bind }}
+daemonize yes
+
+cluster-enabled {{ redis_cluster_enabled }}
+cluster-config-file /etc/redis/nodes.conf
+cluster-node-timeout {{ redis_cluster_node_timeout }}
+
+dir {{ redis_data_dir }}
+logfile {{ redis_log_dir }}/redis.log
+
+appendonly yes
+protected-mode no

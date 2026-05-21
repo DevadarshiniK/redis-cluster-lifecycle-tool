@@ -1,0 +1,77 @@
+---
+- name: Show Redis cluster status
+  hosts: redis_masters[0]
+  vars:
+    redis_port: 6379
+
+  tasks:
+    - name: Copy parse_cluster_nodes.py to node
+      ansible.builtin.copy:
+        src: ../../scripts/parse_cluster_nodes.py
+        dest: /tmp/parse_cluster_nodes.py
+        mode: '0755'
+
+    - name: Get cluster topology
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+        python3 /tmp/parse_cluster_nodes.py
+      args:
+        executable: /bin/bash
+      register: cluster_nodes_json
+      changed_when: false
+
+    - name: Set cluster nodes fact
+      ansible.builtin.set_fact:
+        cluster_nodes: "{{ cluster_nodes_json.stdout | from_json }}"
+
+    - name: Get cluster info summary
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+        grep -E '^(cluster_state|cluster_known_nodes)' | tr -d '\r'
+      args:
+        executable: /bin/bash
+      register: cluster_info_summary
+      changed_when: false
+
+    - name: Print cluster info summary
+      ansible.builtin.debug:
+        msg: "{{ cluster_info_summary.stdout_lines }}"
+
+    - name: Gather info for each node
+      ansible.builtin.shell: |
+        VERSION=$(redis-cli -h {{ item.ip }} -p {{ item.port }} info server 2>/dev/null \
+          | grep '^redis_version' | cut -d: -f2 | tr -d '\r\n ')
+        MEMORY=$(redis-cli -h {{ item.ip }} -p {{ item.port }} info memory 2>/dev/null \
+          | grep '^used_memory_human' | cut -d: -f2 | tr -d '\r\n ')
+        if [ "{{ item.role }}" = "replica" ]; then
+          LINK=$(redis-cli -h {{ item.ip }} -p {{ item.port }} info replication 2>/dev/null \
+            | grep '^master_link_status' | cut -d: -f2 | tr -d '\r\n ')
+        else
+          LINK="-"
+        fi
+        echo "${VERSION}|${MEMORY}|${LINK}"
+      args:
+        executable: /bin/bash
+      register: node_info_results
+      loop: "{{ cluster_nodes }}"
+      loop_control:
+        label: "{{ item.ip }}:{{ item.port }}"
+      changed_when: false
+
+    - name: Print status table header
+      ansible.builtin.debug:
+        msg: "NODE             | ROLE    | SLOTS               | VERSION | MEMORY | LINK"
+
+    - name: Print status table rows
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.ip }}:{{ item.port }}
+          | {{ item.role }}
+          | {{ item.slots if item.slots else '                   ' }}
+          | {{ node_info_results.results[loop_index].stdout.split('|')[0] }}
+          | {{ node_info_results.results[loop_index].stdout.split('|')[1] }}
+          | {{ node_info_results.results[loop_index].stdout.split('|')[2] }}
+      loop: "{{ cluster_nodes }}"
+      loop_control:
+        index_var: loop_index
+        label: "{{ item.ip }}:{{ item.port }}"

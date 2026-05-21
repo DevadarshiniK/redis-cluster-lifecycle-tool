@@ -1,0 +1,16 @@
+---
+- name: Install and configure Redis on all nodes
+  hosts: redis_nodes
+  roles:
+    - role: redis
+      vars:
+        redis_version: "{{ version | default('7.0.15') }}"
+
+- name: Initialize Redis cluster
+  hosts: redis_masters[0]
+  vars:
+    redis_version: "{{ version | default('7.0.15') }}"
+    redis_port: 6379
+  tasks:
+    - name: Run cluster init
+      ansible.builtin.import_tasks: ../roles/redis/tasks/cluster_init.yml

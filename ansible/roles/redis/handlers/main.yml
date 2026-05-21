@@ -1,0 +1,14 @@
+---
+- name: restart redis
+  ansible.builtin.shell: |
+    redis-cli -p {{ redis_port }} shutdown nosave || pkill -f redis-server || true
+    sleep 1
+    redis-server /etc/redis/redis.conf --daemonize yes
+  args:
+    executable: /bin/bash
+
+- name: reload redis
+  ansible.builtin.shell: |
+    redis-cli -p {{ redis_port }} config rewrite
+  args:
+    executable: /bin/bash
