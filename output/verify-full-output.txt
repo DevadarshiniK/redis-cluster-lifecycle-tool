@@ -1,0 +1,132 @@
+✓ Runtime: docker
+✓ Compose: available
+✓ Ansible: 2.20
+
+PLAY [Run data, cluster state and topology checks] *****************************
+
+TASK [Copy verify script to node] **********************************************
+[WARNING]: Host '10.10.0.11' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.11]
+
+TASK [Run data integrity check] ************************************************
+ok: [10.10.0.11]
+
+TASK [Parse data verify result] ************************************************
+ok: [10.10.0.11]
+
+TASK [Set check 1 fact] ********************************************************
+ok: [10.10.0.11]
+
+TASK [Run cluster state check] *************************************************
+ok: [10.10.0.11]
+
+TASK [Set check 4 fact] ********************************************************
+ok: [10.10.0.11]
+
+TASK [Copy parse_cluster_nodes.py to node] *************************************
+ok: [10.10.0.11]
+
+TASK [Get cluster topology] ****************************************************
+ok: [10.10.0.11]
+
+TASK [Check slots assigned] ****************************************************
+ok: [10.10.0.11]
+
+TASK [Set topology facts] ******************************************************
+ok: [10.10.0.11]
+
+TASK [Set actual replica IPs from live topology] *******************************
+ok: [10.10.0.11]
+
+TASK [Set check 3 fact] ********************************************************
+ok: [10.10.0.11]
+
+PLAY [Gather per-node version and replication status] **************************
+
+TASK [Get node Redis version] **************************************************
+[WARNING]: Host '10.10.0.13' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.12' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.15' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.14' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.16' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.11]
+ok: [10.10.0.13]
+ok: [10.10.0.12]
+ok: [10.10.0.15]
+ok: [10.10.0.14]
+ok: [10.10.0.16]
+
+TASK [Set node version fact] ***************************************************
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+TASK [Get replication link status] *********************************************
+skipping: [10.10.0.14]
+skipping: [10.10.0.15]
+skipping: [10.10.0.16]
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.13]
+
+TASK [Set replication link status fact] ****************************************
+ok: [10.10.0.11]
+ok: [10.10.0.13]
+skipping: [10.10.0.14]
+skipping: [10.10.0.15]
+skipping: [10.10.0.16]
+ok: [10.10.0.12]
+
+PLAY [Assemble and print verification results] *********************************
+
+TASK [Collect versions from all nodes] *****************************************
+ok: [10.10.0.11]
+
+TASK [Set check 2 fact] ********************************************************
+ok: [10.10.0.11]
+
+TASK [Collect link statuses from actual replicas] ******************************
+ok: [10.10.0.11]
+
+TASK [Set check 5 fact] ********************************************************
+ok: [10.10.0.11]
+
+TASK [Print check 1 — data integrity] ******************************************
+ok: [10.10.0.11] => {
+    "msg": "[PASS] Data integrity — 1000/1000 keys verified"
+}
+
+TASK [Print check 2 — version consistency] *************************************
+ok: [10.10.0.11] => {
+    "msg": "[PASS] Version consistency — all nodes on v7.2.6"
+}
+
+TASK [Print check 3 — topology health] *****************************************
+ok: [10.10.0.11] => {
+    "msg": "[PASS] Topology health — 16384 slots covered, 3 masters with 3 replicas"
+}
+
+TASK [Print check 4 — cluster state] *******************************************
+ok: [10.10.0.11] => {
+    "msg": "[PASS] Cluster state — ok"
+}
+
+TASK [Print check 5 — replication lag] *****************************************
+ok: [10.10.0.11] => {
+    "msg": "[PASS] Replication lag — all replicas in sync"
+}
+
+TASK [Fail if any check did not pass] ******************************************
+skipping: [10.10.0.11]
+
+PLAY RECAP *********************************************************************
+10.10.0.11                 : ok=25   changed=0    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+10.10.0.12                 : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.13                 : ok=4    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.14                 : ok=2    changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+10.10.0.15                 : ok=2    changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+10.10.0.16                 : ok=2    changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+

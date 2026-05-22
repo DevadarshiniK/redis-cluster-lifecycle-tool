@@ -1,0 +1,66 @@
+✓ Runtime: docker
+✓ Compose: available
+✓ Ansible: 2.20
+
+PLAY [Show Redis cluster status] ***********************************************
+
+TASK [Gathering Facts] *********************************************************
+[WARNING]: Host '10.10.0.11' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.11]
+
+TASK [Copy parse_cluster_nodes.py to node] *************************************
+ok: [10.10.0.11]
+
+TASK [Get cluster topology] ****************************************************
+ok: [10.10.0.11]
+
+TASK [Set cluster nodes fact] **************************************************
+ok: [10.10.0.11]
+
+TASK [Get cluster info summary] ************************************************
+ok: [10.10.0.11]
+
+TASK [Print cluster info summary] **********************************************
+ok: [10.10.0.11] => {
+    "msg": [
+        "cluster_state:ok",
+        "cluster_known_nodes:6"
+    ]
+}
+
+TASK [Gather info for each node] ***********************************************
+ok: [10.10.0.11] => (item=10.10.0.14:6379)
+ok: [10.10.0.11] => (item=10.10.0.15:6379)
+ok: [10.10.0.11] => (item=10.10.0.13:6379)
+ok: [10.10.0.11] => (item=10.10.0.12:6379)
+ok: [10.10.0.11] => (item=10.10.0.16:6379)
+ok: [10.10.0.11] => (item=10.10.0.11:6379)
+
+TASK [Print status table header] ***********************************************
+ok: [10.10.0.11] => {
+    "msg": "NODE             | ROLE    | SLOTS               | VERSION | MEMORY | LINK"
+}
+
+TASK [Print status table rows] *************************************************
+ok: [10.10.0.11] => (item=10.10.0.14:6379) => {
+    "msg": "10.10.0.14:6379 | master | 10923-16383 | 7.2.6 | 1.85M | -"
+}
+ok: [10.10.0.11] => (item=10.10.0.15:6379) => {
+    "msg": "10.10.0.15:6379 | master | 0-5460 | 7.2.6 | 1.85M | -"
+}
+ok: [10.10.0.11] => (item=10.10.0.13:6379) => {
+    "msg": "10.10.0.13:6379 | replica |                     | 7.2.6 | 1.74M | up"
+}
+ok: [10.10.0.11] => (item=10.10.0.12:6379) => {
+    "msg": "10.10.0.12:6379 | replica |                     | 7.2.6 | 1.74M | up"
+}
+ok: [10.10.0.11] => (item=10.10.0.16:6379) => {
+    "msg": "10.10.0.16:6379 | master | 5461-10922 | 7.2.6 | 1.85M | -"
+}
+ok: [10.10.0.11] => (item=10.10.0.11:6379) => {
+    "msg": "10.10.0.11:6379 | replica |                     | 7.2.6 | 1.76M | up"
+}
+
+PLAY RECAP *********************************************************************
+10.10.0.11                 : ok=9    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
