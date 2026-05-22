@@ -1,0 +1,237 @@
+✓ Runtime: docker
+✓ Compose: available
+✓ Ansible: 2.20
+
+PLAY [Install and configure Redis on all nodes] ********************************
+
+TASK [Gathering Facts] *********************************************************
+[WARNING]: Host '10.10.0.15' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.11' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.12' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.14' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.13' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.16' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.15]
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.14]
+ok: [10.10.0.13]
+ok: [10.10.0.16]
+
+TASK [redis : Check if redis-server exists] ************************************
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.15]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.16]
+
+TASK [redis : Get installed Redis version] *************************************
+skipping: [10.10.0.11]
+skipping: [10.10.0.12]
+skipping: [10.10.0.13]
+skipping: [10.10.0.14]
+skipping: [10.10.0.15]
+skipping: [10.10.0.16]
+
+TASK [redis : Set already installed flag] **************************************
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+TASK [redis : Install build dependencies] **************************************
+changed: [10.10.0.12]
+changed: [10.10.0.11]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Create build directory] ******************************************
+changed: [10.10.0.11]
+changed: [10.10.0.13]
+changed: [10.10.0.12]
+changed: [10.10.0.14]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Download Redis tarball] ******************************************
+changed: [10.10.0.15]
+changed: [10.10.0.11]
+changed: [10.10.0.12]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.16]
+
+TASK [redis : Remove existing source directory for clean build] ****************
+ok: [10.10.0.12]
+ok: [10.10.0.11]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+TASK [redis : Extract Redis tarball] *******************************************
+changed: [10.10.0.15]
+changed: [10.10.0.11]
+changed: [10.10.0.13]
+changed: [10.10.0.12]
+changed: [10.10.0.14]
+changed: [10.10.0.16]
+
+TASK [redis : Compile Redis] ***************************************************
+changed: [10.10.0.15]
+changed: [10.10.0.13]
+changed: [10.10.0.11]
+changed: [10.10.0.12]
+changed: [10.10.0.14]
+changed: [10.10.0.16]
+
+TASK [redis : Install Redis binaries] ******************************************
+changed: [10.10.0.11]
+changed: [10.10.0.14]
+changed: [10.10.0.12]
+changed: [10.10.0.13]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Verify installed Redis version] **********************************
+ok: [10.10.0.12]
+ok: [10.10.0.13]
+ok: [10.10.0.11]
+ok: [10.10.0.15]
+ok: [10.10.0.14]
+ok: [10.10.0.16]
+
+TASK [redis : Assert Redis version matches requested] **************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+ok: [10.10.0.12] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+ok: [10.10.0.13] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+ok: [10.10.0.14] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+ok: [10.10.0.15] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+ok: [10.10.0.16] => {
+    "changed": false,
+    "msg": "Redis 7.0.15 installed correctly"
+}
+
+TASK [redis : Create /etc/redis directory] *************************************
+changed: [10.10.0.11]
+changed: [10.10.0.15]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.12]
+changed: [10.10.0.16]
+
+TASK [redis : Create Redis data directory] *************************************
+changed: [10.10.0.11]
+changed: [10.10.0.13]
+changed: [10.10.0.14]
+changed: [10.10.0.12]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Create Redis log directory] **************************************
+changed: [10.10.0.12]
+changed: [10.10.0.11]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Template redis.conf] *********************************************
+changed: [10.10.0.12]
+changed: [10.10.0.11]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Check if Redis is already running] *******************************
+ok: [10.10.0.12]
+ok: [10.10.0.11]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+TASK [redis : Start Redis server] **********************************************
+changed: [10.10.0.12]
+changed: [10.10.0.11]
+changed: [10.10.0.14]
+changed: [10.10.0.13]
+changed: [10.10.0.15]
+changed: [10.10.0.16]
+
+TASK [redis : Wait for Redis port to open] *************************************
+ok: [10.10.0.12]
+ok: [10.10.0.11]
+ok: [10.10.0.13]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+RUNNING HANDLER [redis : restart redis] ****************************************
+changed: [10.10.0.15]
+changed: [10.10.0.11]
+changed: [10.10.0.13]
+changed: [10.10.0.14]
+changed: [10.10.0.12]
+changed: [10.10.0.16]
+
+PLAY [Initialize Redis cluster] ************************************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [10.10.0.11]
+
+TASK [Check if cluster is already formed] **************************************
+ok: [10.10.0.11]
+
+TASK [Set cluster already formed flag] *****************************************
+ok: [10.10.0.11]
+
+TASK [Skip cluster init if already formed] *************************************
+skipping: [10.10.0.11]
+
+TASK [Wait for all 6 nodes to be reachable] ************************************
+ok: [10.10.0.11] => (item=10.10.0.11)
+ok: [10.10.0.11] => (item=10.10.0.12)
+ok: [10.10.0.11] => (item=10.10.0.13)
+ok: [10.10.0.11] => (item=10.10.0.14)
+ok: [10.10.0.11] => (item=10.10.0.15)
+ok: [10.10.0.11] => (item=10.10.0.16)
+
+TASK [Create Redis cluster] ****************************************************
+changed: [10.10.0.11]
+
+TASK [Assert all 16384 slots covered] ******************************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "Cluster formed successfully — all 16384 slots covered"
+}
+
+PLAY RECAP *********************************************************************
+10.10.0.11                 : ok=26   changed=13   unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+10.10.0.12                 : ok=20   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+10.10.0.13                 : ok=20   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+10.10.0.14                 : ok=20   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+10.10.0.15                 : ok=20   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+10.10.0.16                 : ok=20   changed=12   unreachable=0    failed=0    skipped=1    rescued=0    ignored=0   
+

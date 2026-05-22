@@ -1,140 +1,140 @@
 # Redis Cluster Lifecycle Tool
 
-A CLI tool for managing the full lifecycle of a Redis Cluster — provision, seed data, upgrade, verify — using Ansible and Docker.
+A CLI tool for managing the full lifecycle of a Redis Cluster — provision, seed data, rolling upgrade, and verify — using Ansible and Docker/Podman.
 
 ## Tech Stack
 
 - **Bash** — thin CLI entrypoint (`redis-tool`)
 - **Ansible** — all remote execution (install, configure, cluster ops)
 - **Python 3** — helper scripts for data seeding and cluster parsing (stdlib only)
-- **Docker Compose** — 6-node local cluster on a fixed subnet
+- **Docker / Podman** — 6-node local cluster on a fixed subnet
 - **Redis 7.x** — cluster mode, 3 masters + 3 replicas, 16384 hash slots
 
 ## Prerequisites
 
-- Docker + Docker Compose (or Podman)
+- Docker Engine or Podman (Podman preferred — fully open source, Apache 2.0)
+- Docker Compose or podman-compose
 - Ansible >= 2.14
-- Python 3 (local, for scripts)
+- Python 3 (on host, for local scripts)
 
-## Repository Layout
-
-```
-redis-cluster-lifecycle-tool/
-├── redis-tool                   # CLI entrypoint
-├── scripts/
-│   ├── seed_keys.py             # inserts 1000 deterministic key-value pairs
-│   ├── verify_keys.py           # verifies all 1000 keys against expected SHA256
-│   └── parse_cluster_nodes.py  # parses redis-cli cluster nodes into JSON
-├── ansible/
-│   ├── ansible.cfg
-│   ├── inventory/hosts.ini      # 6 nodes: redis_masters + redis_replicas
-│   ├── playbooks/
-│   │   ├── provision.yml        # install Redis, configure cluster mode, form cluster
-│   │   ├── data_seed.yml        # seed 1000 keys
-│   │   ├── data_verify.yml      # verify 1000 keys
-│   │   ├── status.yml           # print cluster topology table
-│   │   ├── upgrade.yml          # rolling upgrade with zero downtime
-│   │   └── verify.yml           # 5-check full verification
-│   └── roles/redis/             # install / configure / service / cluster_init tasks
-├── infra/
-│   ├── Containerfile            # Ubuntu 22.04 + SSH + ansible user
-│   └── compose.yml              # 6 containers, static IPs 10.10.0.11–16
-└── output/                      # terminal output captures and phase logs
-```
-
-## Quick Start
-
-### 1. Start containers
+## Bringing Up the Infrastructure
 
 ```bash
-cd infra && docker compose up -d && cd ..
+# With Docker
+cd infra && docker compose up -d
+
+# With Podman
+cd infra && podman-compose up -d
 ```
 
-### 2. Verify SSH connectivity
+This starts 6 Ubuntu 22.04 containers with SSH and fixed IPs:
 
+| Container    | IP          |
+|---|---|
+| redis-node-1 | 10.10.0.11 |
+| redis-node-2 | 10.10.0.12 |
+| redis-node-3 | 10.10.0.13 |
+| redis-node-4 | 10.10.0.14 |
+| redis-node-5 | 10.10.0.15 |
+| redis-node-6 | 10.10.0.16 |
+
+Verify SSH connectivity:
 ```bash
-cd ansible && ansible all -m ping && cd ..
+cd ansible && ansible all -m ping
 ```
 
-### 3. Provision cluster (Redis 7.0.15)
+## All Commands
+
+### Provision a Redis cluster
 
 ```bash
 ./redis-tool provision --version 7.0.15 --masters 3 --replicas-per-master 1
 ```
 
-### 4. Seed data
+Installs Redis from source on all 6 nodes, configures cluster mode, forms the cluster, and prints the final topology.
+
+### Seed data
 
 ```bash
 ./redis-tool data seed --keys 1000
 ```
 
-### 5. Verify data
+Inserts 1000 deterministic key-value pairs (`key:0001` → `sha256("key:0001")`), distributed across all masters via hash slots.
+
+### Verify data
 
 ```bash
 ./redis-tool data verify
 ```
 
-### 6. Check status
+Reads all 1000 keys, recomputes expected SHA256 values, prints `PASS — 1000/1000 keys verified` or `FAIL`.
+
+### Cluster status
 
 ```bash
 ./redis-tool status
 ```
 
-### 7. Rolling upgrade to 7.2.6
+Prints live topology — role, slots, key count, version, memory, and replication info per node.
+
+### Rolling upgrade
 
 ```bash
 ./redis-tool upgrade --target-version 7.2.6 --strategy rolling
 ```
 
-### 8. Full verification
+Zero-downtime rolling upgrade. See strategy below.
+
+### Full verification
 
 ```bash
 ./redis-tool verify --full
 ```
 
-## All Commands
-
-| Command | What it does |
-|---|---|
-| `./redis-tool provision --version X` | Install Redis, configure cluster mode, form 6-node cluster |
-| `./redis-tool data seed --keys N` | Insert N deterministic SHA256 key-value pairs |
-| `./redis-tool data verify` | Verify all keys match expected SHA256 values |
-| `./redis-tool status` | Print live cluster topology — role, slots, version, memory, link |
-| `./redis-tool upgrade --target-version X --strategy rolling` | Zero-downtime rolling upgrade |
-| `./redis-tool verify --full` | Run 5 independent health checks, print [PASS]/[FAIL] per check |
-
-## Architecture
-
-```
-redis-tool (Bash)
-    └── ansible-playbook (via run_playbook helper)
-            └── Ansible playbooks
-                    └── Python scripts (seed_keys.py, verify_keys.py, parse_cluster_nodes.py)
-```
-
-- `redis-tool` only handles argument parsing, prereq checks, and playbook invocation
-- All Redis operations, SSH, and remote logic live in Ansible playbooks
-- Python scripts handle tasks where Bash parsing is impractical (SHA256, JSON topology)
-
-## Cluster Topology
-
-```
-10.10.0.11  redis-node-1   master / replica (changes after upgrade)
-10.10.0.12  redis-node-2   master / replica
-10.10.0.13  redis-node-3   master / replica
-10.10.0.14  redis-node-4   replica / master
-10.10.0.15  redis-node-5   replica / master
-10.10.0.16  redis-node-6   replica / master
-```
-
-Subnet: `10.10.0.0/24` — static IPs, no DHCP.
+Runs 5 independent health checks and prints `[PASS]` or `[FAIL]` for each.
 
 ## Rolling Upgrade Strategy
 
-1. **Pre-flight** — assert `cluster_state:ok`, ping all 6 nodes, verify data integrity
-2. **Upgrade replicas first** (`serial: 1`) — stop, install, start, wait for sync
-3. **Upgrade masters** (`serial: 1`) — `CLUSTER FAILOVER` on replica first (zero slot downtime), then stop/upgrade/restart old master
-4. **Post-upgrade** — assert all nodes on target version, re-verify data integrity
+The upgrade runs in two phases to maintain zero slot downtime:
+
+**1. Pre-flight**
+- Assert `cluster_state:ok`
+- Ping all 6 nodes
+- Assert current version ≠ target version (idempotency guard)
+- Run data verify as pre-upgrade integrity baseline
+
+**2. Upgrade replicas first (`serial: 1`)**
+
+Each replica is upgraded one at a time:
+- Stop Redis
+- Install new version from source (reuses `install.yml` with `redis_version=target_version`)
+- Start Redis with existing config
+- `wait_for port 6379` (timeout 60s)
+- Poll `cluster_state:ok` (retries: 40, delay: 3s — max 120s)
+- Poll `master_link_status:up` (retries: 20, delay: 3s — max 60s)
+- Only moves to next node when both pass
+
+Replicas are safe to upgrade without failover because they hold no master slots.
+
+**3. Upgrade masters (`serial: 1`, with `CLUSTER FAILOVER`)**
+
+Each master is upgraded one at a time:
+- Find this master's replica via `cluster nodes`
+- Issue `CLUSTER FAILOVER` on the replica — replica becomes new master gracefully (no slot downtime)
+- Poll until old master shows `myself,slave` in cluster nodes
+- Stop Redis on old master (now a replica)
+- Install new version
+- Start Redis, rejoin as replica
+- Poll `master_link_status:up` and `cluster_state:ok`
+
+`CLUSTER FAILOVER` is graceful — it pauses writes on the old master, syncs the replica fully, then promotes. No keys are lost.
+
+**4. Post-upgrade**
+- Assert all 6 nodes on target version
+- Run data verify — all 1000 keys must still pass
+- Print `UPGRADE COMPLETE`
+
+**Failure behaviour:** Any failed step stops the entire upgrade immediately via `block/rescue`. The cluster is left in its current state — no automatic rollback.
 
 ## Full Verify Checks
 
@@ -145,3 +145,44 @@ Subnet: `10.10.0.0/24` — static IPs, no DHCP.
 | 3 | Topology health | 16384 slots covered, every master has ≥1 replica |
 | 4 | Cluster state | `cluster_state:ok` |
 | 5 | Replication lag | `master_link_status:up` on all replicas |
+
+## Repository Layout
+
+```
+redis-cluster-lifecycle-tool/
+├── redis-tool                   # CLI entrypoint (Bash)
+├── scripts/
+│   ├── seed_keys.py             # inserts 1000 deterministic SHA256 key-value pairs
+│   ├── verify_keys.py           # verifies all keys against expected SHA256
+│   └── parse_cluster_nodes.py  # parses cluster nodes output into JSON
+├── ansible/
+│   ├── ansible.cfg
+│   ├── inventory/hosts.ini      # redis_masters + redis_replicas groups
+│   ├── playbooks/
+│   │   ├── provision.yml
+│   │   ├── data_seed.yml
+│   │   ├── data_verify.yml
+│   │   ├── status.yml
+│   │   ├── upgrade.yml
+│   │   └── verify.yml
+│   └── roles/redis/             # install / configure / service / cluster_init
+├── infra/
+│   ├── Containerfile            # Ubuntu 22.04 + SSH + ansible user
+│   └── compose.yml              # 6 containers, static IPs 10.10.0.11–16
+└── output/                      # terminal output captures
+```
+
+## Assumptions and Trade-offs
+
+- **Build from source** — Redis is built from source using `make MALLOC=libc` (not `make -j$(nproc)`) to avoid jemalloc dependency issues inside containers. Slower on first run but ensures exact version.
+- **No systemd** — containers don't run systemd. Redis is started with `redis-server --daemonize yes` and stopped with `redis-cli shutdown nosave`. This is intentional for container environments.
+- **Inventory groups are static** — `redis_masters` and `redis_replicas` in `hosts.ini` reflect initial topology. After a rolling upgrade using `CLUSTER FAILOVER`, the actual master/replica roles swap. The `verify.yml` and `status.yml` use live `cluster nodes` output (not inventory groups) to determine actual roles.
+- **Idempotent install** — `install.yml` checks if the correct version is already installed before building from source. Re-running provision skips the build if the version matches.
+- **Single strategy** — only `rolling` is implemented for upgrade. The `--strategy` flag is accepted but currently `rolling` is the only supported value.
+
+## Known Limitations
+
+- **No automatic rollback** — if upgrade fails mid-way, the cluster is left in a mixed-version state. A manual rollback requires re-running provision with the old version on the affected nodes.
+- **Containers don't persist across restarts** — Redis is not set to autostart. If containers are restarted, provision must be re-run.
+- **Cluster FAILOVER after upgrade** — after a rolling upgrade, original replicas become masters and original masters become replicas. The `hosts.ini` inventory groups no longer reflect actual roles. This is expected behaviour and handled in `verify.yml` via live topology lookup.
+- **Sequential install** — Redis builds from source one node at a time by default (Ansible `serial` not set for provision). Can be parallelised by removing `serial` from the role play.

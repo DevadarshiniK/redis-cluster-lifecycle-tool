@@ -44,41 +44,41 @@ ok: [10.10.0.11]
 PLAY [Gather per-node version and replication status] **************************
 
 TASK [Get node Redis version] **************************************************
-[WARNING]: Host '10.10.0.13' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
-[WARNING]: Host '10.10.0.12' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
-[WARNING]: Host '10.10.0.15' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
 [WARNING]: Host '10.10.0.14' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.15' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.12' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
 [WARNING]: Host '10.10.0.16' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+[WARNING]: Host '10.10.0.13' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
 ok: [10.10.0.11]
-ok: [10.10.0.13]
-ok: [10.10.0.12]
-ok: [10.10.0.15]
 ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.12]
 ok: [10.10.0.16]
+ok: [10.10.0.13]
 
 TASK [Set node version fact] ***************************************************
 ok: [10.10.0.11]
 ok: [10.10.0.12]
 ok: [10.10.0.13]
 ok: [10.10.0.14]
-ok: [10.10.0.15]
 ok: [10.10.0.16]
+ok: [10.10.0.15]
 
 TASK [Get replication link status] *********************************************
-skipping: [10.10.0.14]
 skipping: [10.10.0.15]
+skipping: [10.10.0.14]
 skipping: [10.10.0.16]
+ok: [10.10.0.13]
 ok: [10.10.0.11]
 ok: [10.10.0.12]
-ok: [10.10.0.13]
 
 TASK [Set replication link status fact] ****************************************
 ok: [10.10.0.11]
-ok: [10.10.0.13]
-skipping: [10.10.0.14]
-skipping: [10.10.0.15]
-skipping: [10.10.0.16]
 ok: [10.10.0.12]
+skipping: [10.10.0.14]
+ok: [10.10.0.13]
+skipping: [10.10.0.16]
+skipping: [10.10.0.15]
 
 PLAY [Assemble and print verification results] *********************************
 
