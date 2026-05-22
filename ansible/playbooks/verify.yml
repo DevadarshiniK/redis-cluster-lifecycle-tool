@@ -1,0 +1,182 @@
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 1 — Data integrity, cluster state, topology health
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Run data, cluster state and topology checks
+  hosts: redis_masters[0]
+  gather_facts: false
+  vars:
+    redis_port: 6379
+
+  tasks:
+    # ── Check 1: Data integrity ───────────────────────────────────────────────
+    - name: Copy verify script to node
+      ansible.builtin.copy:
+        src: ../../scripts/verify_keys.py
+        dest: /tmp/verify_keys.py
+        mode: '0755'
+
+    - name: Run data integrity check
+      ansible.builtin.shell: >
+        python3 /tmp/verify_keys.py 1000 {{ ansible_host }} {{ redis_port }}
+      args:
+        executable: /bin/bash
+      register: data_verify_raw
+      failed_when: false
+      changed_when: false
+
+    - name: Parse data verify result
+      ansible.builtin.set_fact:
+        data_verify_result: "{{ data_verify_raw.stdout | from_json }}"
+
+    - name: Set check 1 fact
+      ansible.builtin.set_fact:
+        check1_pass: "{{ data_verify_result.pass | bool }}"
+        check1_msg: "{{ data_verify_result.total }}/{{ data_verify_result.total }} keys verified"
+
+    # ── Check 4: Cluster state ────────────────────────────────────────────────
+    - name: Run cluster state check
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+        grep 'cluster_state:ok'
+      args:
+        executable: /bin/bash
+      register: cluster_state_raw
+      changed_when: false
+      failed_when: false
+
+    - name: Set check 4 fact
+      ansible.builtin.set_fact:
+        check4_pass: "{{ cluster_state_raw.rc == 0 }}"
+        check4_msg: "{{ 'ok' if cluster_state_raw.rc == 0 else 'not ok' }}"
+
+    # ── Check 3: Topology health ──────────────────────────────────────────────
+    - name: Copy parse_cluster_nodes.py to node
+      ansible.builtin.copy:
+        src: ../../scripts/parse_cluster_nodes.py
+        dest: /tmp/parse_cluster_nodes.py
+        mode: '0755'
+
+    - name: Get cluster topology
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+        python3 /tmp/parse_cluster_nodes.py
+      args:
+        executable: /bin/bash
+      register: topology_raw
+      changed_when: false
+
+    - name: Check slots assigned
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+        grep 'cluster_slots_assigned:16384'
+      args:
+        executable: /bin/bash
+      register: slots_check
+      changed_when: false
+      failed_when: false
+
+    - name: Set topology facts
+      ansible.builtin.set_fact:
+        topology_masters: "{{ topology_raw.stdout | from_json | selectattr('role', 'equalto', 'master') | list }}"
+        topology_replicas: "{{ topology_raw.stdout | from_json | selectattr('role', 'equalto', 'replica') | list }}"
+
+    - name: Set actual replica IPs from live topology
+      ansible.builtin.set_fact:
+        actual_replica_ips: "{{ topology_replicas | map(attribute='ip') | list }}"
+
+    - name: Set check 3 fact
+      ansible.builtin.set_fact:
+        check3_pass: "{{ (slots_check.rc == 0) and ((topology_masters | map(attribute='id') | list | difference(topology_replicas | map(attribute='master_id') | list)) | length == 0) }}"
+        check3_master_count: "{{ topology_masters | length }}"
+        check3_replica_count: "{{ topology_replicas | length }}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 2 — Version consistency and replication lag (all nodes)
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Gather per-node version and replication status
+  hosts: redis_nodes
+  gather_facts: false
+  vars:
+    redis_port: 6379
+
+  tasks:
+    - name: Get node Redis version
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} info server |
+        grep '^redis_version' | cut -d: -f2 | tr -d '\r\n '
+      args:
+        executable: /bin/bash
+      register: node_version_raw
+      changed_when: false
+
+    - name: Set node version fact
+      ansible.builtin.set_fact:
+        node_redis_version: "{{ node_version_raw.stdout }}"
+
+    - name: Get replication link status
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} info replication |
+        grep '^master_link_status' | cut -d: -f2 | tr -d '\r\n '
+      args:
+        executable: /bin/bash
+      register: node_link_raw
+      changed_when: false
+      when: inventory_hostname in hostvars[groups['redis_masters'][0]]['actual_replica_ips']
+
+    - name: Set replication link status fact
+      ansible.builtin.set_fact:
+        node_link_status: "{{ node_link_raw.stdout }}"
+      when: inventory_hostname in hostvars[groups['redis_masters'][0]]['actual_replica_ips']
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 3 — Assemble results and print all 5 checks
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Assemble and print verification results
+  hosts: redis_masters[0]
+  gather_facts: false
+
+  tasks:
+    - name: Collect versions from all nodes
+      ansible.builtin.set_fact:
+        all_versions: "{{ groups['redis_nodes'] | map('extract', hostvars, 'node_redis_version') | list }}"
+
+    - name: Set check 2 fact
+      ansible.builtin.set_fact:
+        check2_pass: "{{ (all_versions | unique | length) == 1 }}"
+        check2_version: "{{ all_versions | unique | first | default('unknown') }}"
+
+    - name: Collect link statuses from actual replicas
+      ansible.builtin.set_fact:
+        all_link_statuses: "{{ actual_replica_ips | map('extract', hostvars, 'node_link_status') | list }}"
+
+    - name: Set check 5 fact
+      ansible.builtin.set_fact:
+        check5_pass: "{{ (all_link_statuses | select('equalto', 'up') | list | length) == (actual_replica_ips | length) }}"
+
+    - name: Print check 1 — data integrity
+      ansible.builtin.debug:
+        msg: "{{ '[PASS]' if check1_pass else '[FAIL]' }} Data integrity — {{ check1_msg }}"
+
+    - name: Print check 2 — version consistency
+      ansible.builtin.debug:
+        msg: "{{ '[PASS]' if check2_pass else '[FAIL]' }} Version consistency — {{ 'all nodes on v' + check2_version if check2_pass else 'mixed versions: ' + (all_versions | unique | join(', ')) }}"
+
+    - name: Print check 3 — topology health
+      ansible.builtin.debug:
+        msg: "{{ '[PASS]' if check3_pass else '[FAIL]' }} Topology health — {{ '16384 slots covered, ' + check3_master_count | string + ' masters with ' + check3_replica_count | string + ' replicas' if check3_pass else 'topology issue detected' }}"
+
+    - name: Print check 4 — cluster state
+      ansible.builtin.debug:
+        msg: "{{ '[PASS]' if check4_pass else '[FAIL]' }} Cluster state — {{ check4_msg }}"
+
+    - name: Print check 5 — replication lag
+      ansible.builtin.debug:
+        msg: "{{ '[PASS]' if check5_pass else '[FAIL]' }} Replication lag — {{ 'all replicas in sync' if check5_pass else 'link status: ' + (all_link_statuses | join(', ')) }}"
+
+    - name: Fail if any check did not pass
+      ansible.builtin.fail:
+        msg: "Verification failed — one or more checks did not pass"
+      when: not ((check1_pass | bool) and (check2_pass | bool) and (check3_pass | bool) and (check4_pass | bool) and (check5_pass | bool))

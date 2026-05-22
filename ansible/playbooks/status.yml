@@ -43,13 +43,15 @@
           | grep '^redis_version' | cut -d: -f2 | tr -d '\r\n ')
         MEMORY=$(redis-cli -h {{ item.ip }} -p {{ item.port }} info memory 2>/dev/null \
           | grep '^used_memory_human' | cut -d: -f2 | tr -d '\r\n ')
-        if [ "{{ item.role }}" = "replica" ]; then
+        if [ "{{ item.role }}" = "master" ]; then
+          KEYS=$(redis-cli -h {{ item.ip }} -p {{ item.port }} dbsize 2>/dev/null | tr -d '\r\n ')
+          EXTRA="keys:${KEYS}"
+        else
           LINK=$(redis-cli -h {{ item.ip }} -p {{ item.port }} info replication 2>/dev/null \
             | grep '^master_link_status' | cut -d: -f2 | tr -d '\r\n ')
-        else
-          LINK="-"
+          EXTRA="replicating:{{ item.master_addr }} link:${LINK}"
         fi
-        echo "${VERSION}|${MEMORY}|${LINK}"
+        echo "${VERSION}|${MEMORY}|${EXTRA}"
       args:
         executable: /bin/bash
       register: node_info_results
@@ -60,7 +62,7 @@
 
     - name: Print status table header
       ansible.builtin.debug:
-        msg: "NODE             | ROLE    | SLOTS               | VERSION | MEMORY | LINK"
+        msg: "NODE             | ROLE    | SLOTS               | VERSION | MEMORY | INFO"
 
     - name: Print status table rows
       ansible.builtin.debug:

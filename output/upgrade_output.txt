@@ -1,0 +1,558 @@
+✓ Runtime: docker
+✓ Compose: available
+✓ Ansible: 2.20
+[WARNING]: Found variable using reserved name 'strategy'.
+Origin: <CLI option '-e'>
+
+strategy
+
+
+PLAY [Pre-flight checks] *******************************************************
+
+TASK [Assert cluster state is ok] **********************************************
+[WARNING]: Host '10.10.0.11' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.11]
+
+TASK [Assert all nodes are reachable] ******************************************
+ok: [10.10.0.11] => (item=10.10.0.11)
+ok: [10.10.0.11] => (item=10.10.0.12)
+ok: [10.10.0.11] => (item=10.10.0.13)
+ok: [10.10.0.11] => (item=10.10.0.14)
+ok: [10.10.0.11] => (item=10.10.0.15)
+ok: [10.10.0.11] => (item=10.10.0.16)
+
+TASK [Get current Redis version] ***********************************************
+ok: [10.10.0.11]
+
+TASK [Assert target version differs from current version] **********************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Copy verify script to node] **********************************************
+changed: [10.10.0.11]
+
+TASK [Run pre-upgrade data verify] *********************************************
+ok: [10.10.0.11]
+
+TASK [Parse pre-upgrade verify result] *****************************************
+ok: [10.10.0.11]
+
+TASK [Assert data integrity before upgrade] ************************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Print pre-flight summary] ************************************************
+ok: [10.10.0.11] => {
+    "msg": "Pre-flight OK — cluster:ok, 6/6 nodes reachable, data verified, upgrading 7.0.15 → 7.2.6"
+}
+
+PLAY [Upgrade Redis replicas] **************************************************
+
+TASK [Stop Redis] **************************************************************
+[WARNING]: Host '10.10.0.14' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+changed: [10.10.0.14]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.14
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.14]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.14]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.14]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.14]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.14]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.14]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.14]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.14]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.14]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.14]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.14]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.14] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.14]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.14]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.14]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.14]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.14]
+
+TASK [Print replica upgrade progress] ******************************************
+ok: [10.10.0.14] => {
+    "msg": "Upgrade attempt complete for replica 10.10.0.14"
+}
+
+PLAY [Upgrade Redis replicas] **************************************************
+
+TASK [Stop Redis] **************************************************************
+[WARNING]: Host '10.10.0.15' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+changed: [10.10.0.15]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.15
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.15]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.15]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.15]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.15]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.15]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.15]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.15]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.15]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.15]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.15]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.15]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.15] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.15]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.15]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.15]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.15]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.15]
+
+TASK [Print replica upgrade progress] ******************************************
+ok: [10.10.0.15] => {
+    "msg": "Upgrade attempt complete for replica 10.10.0.15"
+}
+
+PLAY [Upgrade Redis replicas] **************************************************
+
+TASK [Stop Redis] **************************************************************
+[WARNING]: Host '10.10.0.16' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+changed: [10.10.0.16]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.16
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.16]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.16]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.16]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.16]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.16]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.16]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.16]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.16]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.16]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.16]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.16]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.16] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.16]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.16]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.16]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.16]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.16]
+
+TASK [Print replica upgrade progress] ******************************************
+ok: [10.10.0.16] => {
+    "msg": "Upgrade attempt complete for replica 10.10.0.16"
+}
+
+PLAY [Upgrade Redis masters] ***************************************************
+
+TASK [Get this master's node ID] ***********************************************
+ok: [10.10.0.11]
+
+TASK [Find this master's replica address] **************************************
+ok: [10.10.0.11]
+
+TASK [Set replica connection facts] ********************************************
+ok: [10.10.0.11]
+
+TASK [Trigger CLUSTER FAILOVER on replica] *************************************
+changed: [10.10.0.11]
+
+TASK [Wait for failover — this master becomes replica] *************************
+ok: [10.10.0.11]
+
+TASK [Stop Redis] **************************************************************
+changed: [10.10.0.11]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.11
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.11]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.11]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.11]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.11]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.11]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.11]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.11]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.11]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.11]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.11]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.11]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.11]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.11]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.11]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.11]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.11]
+
+TASK [Print master upgrade progress] *******************************************
+ok: [10.10.0.11] => {
+    "msg": "Upgrade attempt complete for master 10.10.0.11"
+}
+
+PLAY [Upgrade Redis masters] ***************************************************
+
+TASK [Get this master's node ID] ***********************************************
+[WARNING]: Host '10.10.0.12' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.12]
+
+TASK [Find this master's replica address] **************************************
+ok: [10.10.0.12]
+
+TASK [Set replica connection facts] ********************************************
+ok: [10.10.0.12]
+
+TASK [Trigger CLUSTER FAILOVER on replica] *************************************
+changed: [10.10.0.12]
+
+TASK [Wait for failover — this master becomes replica] *************************
+ok: [10.10.0.12]
+
+TASK [Stop Redis] **************************************************************
+changed: [10.10.0.12]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.12
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.12]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.12]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.12]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.12]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.12]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.12]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.12]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.12]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.12]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.12]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.12]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.12] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.12]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.12]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.12]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.12]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.12]
+
+TASK [Print master upgrade progress] *******************************************
+ok: [10.10.0.12] => {
+    "msg": "Upgrade attempt complete for master 10.10.0.12"
+}
+
+PLAY [Upgrade Redis masters] ***************************************************
+
+TASK [Get this master's node ID] ***********************************************
+[WARNING]: Host '10.10.0.13' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.13]
+
+TASK [Find this master's replica address] **************************************
+ok: [10.10.0.13]
+
+TASK [Set replica connection facts] ********************************************
+ok: [10.10.0.13]
+
+TASK [Trigger CLUSTER FAILOVER on replica] *************************************
+changed: [10.10.0.13]
+
+TASK [Wait for failover — this master becomes replica] *************************
+ok: [10.10.0.13]
+
+TASK [Stop Redis] **************************************************************
+changed: [10.10.0.13]
+
+TASK [Install new Redis version] ***********************************************
+included: /home/devadarshini/Documents/redis-cluster-lifecycle-tool/ansible/roles/redis/tasks/install.yml for 10.10.0.13
+
+TASK [Check if redis-server exists] ********************************************
+ok: [10.10.0.13]
+
+TASK [Get installed Redis version] *********************************************
+ok: [10.10.0.13]
+
+TASK [Set already installed flag] **********************************************
+ok: [10.10.0.13]
+
+TASK [Install build dependencies] **********************************************
+ok: [10.10.0.13]
+
+TASK [Create build directory] **************************************************
+ok: [10.10.0.13]
+
+TASK [Download Redis tarball] **************************************************
+changed: [10.10.0.13]
+
+TASK [Remove existing source directory for clean build] ************************
+ok: [10.10.0.13]
+
+TASK [Extract Redis tarball] ***************************************************
+changed: [10.10.0.13]
+
+TASK [Compile Redis] ***********************************************************
+changed: [10.10.0.13]
+
+TASK [Install Redis binaries] **************************************************
+changed: [10.10.0.13]
+
+TASK [Verify installed Redis version] ******************************************
+ok: [10.10.0.13]
+
+TASK [Assert Redis version matches requested] **********************************
+ok: [10.10.0.13] => {
+    "changed": false,
+    "msg": "Redis 7.2.6 installed correctly"
+}
+
+TASK [Start Redis] *************************************************************
+changed: [10.10.0.13]
+
+TASK [Wait for Redis port] *****************************************************
+ok: [10.10.0.13]
+
+TASK [Wait for master_link_status:up] ******************************************
+FAILED - RETRYING: [10.10.0.13]: Wait for master_link_status:up (20 retries left).
+ok: [10.10.0.13]
+
+TASK [Wait for cluster_state:ok] ***********************************************
+ok: [10.10.0.13]
+
+TASK [Print master upgrade progress] *******************************************
+ok: [10.10.0.13] => {
+    "msg": "Upgrade attempt complete for master 10.10.0.13"
+}
+
+PLAY [Post-upgrade version assertion] ******************************************
+
+TASK [Get installed version] ***************************************************
+ok: [10.10.0.13]
+ok: [10.10.0.11]
+ok: [10.10.0.12]
+ok: [10.10.0.14]
+ok: [10.10.0.15]
+ok: [10.10.0.16]
+
+TASK [Assert target version is installed] **************************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+ok: [10.10.0.12] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+ok: [10.10.0.13] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+ok: [10.10.0.14] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+ok: [10.10.0.15] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+ok: [10.10.0.16] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+PLAY [Post-upgrade data verify and completion] *********************************
+
+TASK [Copy verify script to node] **********************************************
+ok: [10.10.0.11]
+
+TASK [Run post-upgrade data verify] ********************************************
+ok: [10.10.0.11]
+
+TASK [Parse post-upgrade verify result] ****************************************
+ok: [10.10.0.11]
+
+TASK [Assert post-upgrade data integrity] **************************************
+ok: [10.10.0.11] => {
+    "changed": false,
+    "msg": "All assertions passed"
+}
+
+TASK [Print upgrade complete] **************************************************
+ok: [10.10.0.11] => {
+    "msg": "UPGRADE COMPLETE — all nodes on v7.2.6, data integrity verified (1000/1000 keys)"
+}
+
+PLAY RECAP *********************************************************************
+10.10.0.11                 : ok=40   changed=8    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.12                 : ok=26   changed=7    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.13                 : ok=26   changed=7    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.14                 : ok=21   changed=6    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.15                 : ok=21   changed=6    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+10.10.0.16                 : ok=21   changed=6    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

@@ -1,7 +1,7 @@
 # Guide (internal planning doc)
 GUIDE.md
 
-output/
+# output/
 
 # SSH keys — never commit private keys
 infra/ansible_key

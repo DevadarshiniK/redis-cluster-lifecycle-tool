@@ -1,0 +1,32 @@
+✓ Runtime: docker
+✓ Compose: available
+✓ Ansible: 2.20
+
+PLAY [Seed keys into Redis cluster] ********************************************
+
+TASK [Gathering Facts] *********************************************************
+[WARNING]: Host '10.10.0.11' is using the discovered Python interpreter at '/usr/bin/python3.10', but future installation of another Python interpreter could cause a different interpreter to be discovered. See https://docs.ansible.com/ansible-core/2.20/reference_appendices/interpreter_discovery.html for more information.
+ok: [10.10.0.11]
+
+TASK [Copy seed script to node] ************************************************
+changed: [10.10.0.11]
+
+TASK [Run seed script] *********************************************************
+changed: [10.10.0.11]
+
+TASK [Print seed result] *******************************************************
+ok: [10.10.0.11] => {
+    "msg": "Seed complete — inserted=1000 failed=0 total=1000"
+}
+
+TASK [Get per-master key distribution] *****************************************
+ok: [10.10.0.11]
+
+TASK [Print key distribution] **************************************************
+ok: [10.10.0.11] => {
+    "msg": "Key distribution: ['10.10.0.12:6379@16379 5461-10922', '10.10.0.11:6379@16379 0-5460', '10.10.0.13:6379@16379 10923-16383']"
+}
+
+PLAY RECAP *********************************************************************
+10.10.0.11                 : ok=6    changed=2    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+

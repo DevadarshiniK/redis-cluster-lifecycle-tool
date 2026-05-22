@@ -1,0 +1,340 @@
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 1 — Pre-flight checks
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Pre-flight checks
+  hosts: redis_masters[0]
+  gather_facts: false
+  vars:
+    redis_port: 6379
+
+  tasks:
+    - name: Assert cluster state is ok
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+        grep 'cluster_state:ok'
+      args:
+        executable: /bin/bash
+      register: preflight_cluster_state
+      changed_when: false
+      failed_when: preflight_cluster_state.rc != 0
+
+    - name: Assert all nodes are reachable
+      ansible.builtin.shell: >
+        redis-cli -h {{ item }} -p {{ redis_port }} ping
+      args:
+        executable: /bin/bash
+      register: preflight_ping
+      failed_when: preflight_ping.stdout | trim != 'PONG'
+      changed_when: false
+      loop: "{{ groups['redis_nodes'] }}"
+
+    - name: Get current Redis version
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} info server |
+        grep '^redis_version' | cut -d: -f2 | tr -d '\r\n '
+      args:
+        executable: /bin/bash
+      register: preflight_current_version
+      changed_when: false
+
+    - name: Assert target version differs from current version
+      ansible.builtin.assert:
+        that: preflight_current_version.stdout != target_version
+        fail_msg: "Already on {{ target_version }} — nothing to upgrade"
+
+    - name: Copy verify script to node
+      ansible.builtin.copy:
+        src: ../../scripts/verify_keys.py
+        dest: /tmp/verify_keys.py
+        mode: '0755'
+
+    - name: Run pre-upgrade data verify
+      ansible.builtin.shell: >
+        python3 /tmp/verify_keys.py 1000 {{ ansible_host }} {{ redis_port }}
+      args:
+        executable: /bin/bash
+      register: preflight_verify
+      failed_when: false
+      changed_when: false
+
+    - name: Parse pre-upgrade verify result
+      ansible.builtin.set_fact:
+        preflight_verify_result: "{{ preflight_verify.stdout | from_json }}"
+
+    - name: Assert data integrity before upgrade
+      ansible.builtin.assert:
+        that: preflight_verify_result.pass | bool
+        fail_msg: "Pre-upgrade data check failed — {{ preflight_verify_result.missing }} missing, {{ preflight_verify_result.mismatched }} mismatched"
+
+    - name: Print pre-flight summary
+      ansible.builtin.debug:
+        msg: "Pre-flight OK — cluster:ok, 6/6 nodes reachable, data verified, upgrading {{ preflight_current_version.stdout }} → {{ target_version }}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 2 — Upgrade replicas (serial: 1)
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Upgrade Redis replicas
+  hosts: redis_replicas
+  serial: 1
+  gather_facts: false
+  vars:
+    redis_port: 6379
+    redis_build_dir: /tmp/redis-build
+    redis_version: "{{ target_version }}"
+
+  tasks:
+    - name: Upgrade replica {{ inventory_hostname }}
+      block:
+        - name: Stop Redis
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} shutdown nosave ||
+            pkill -f redis-server ||
+            true
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Install new Redis version
+          ansible.builtin.include_tasks:
+            file: ../roles/redis/tasks/install.yml
+
+        - name: Start Redis
+          ansible.builtin.shell: >
+            redis-server /etc/redis/redis.conf --daemonize yes
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Wait for Redis port
+          ansible.builtin.wait_for:
+            host: "{{ ansible_host }}"
+            port: "{{ redis_port }}"
+            timeout: 60
+
+        - name: Wait for cluster_state:ok
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+            grep 'cluster_state:ok'
+          args:
+            executable: /bin/bash
+          register: replica_cluster_state
+          until: replica_cluster_state.rc == 0
+          retries: 40
+          delay: 3
+          changed_when: false
+
+        - name: Wait for master_link_status:up
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} info replication |
+            grep 'master_link_status:up'
+          args:
+            executable: /bin/bash
+          register: replica_link_status
+          until: replica_link_status.rc == 0
+          retries: 20
+          delay: 3
+          changed_when: false
+
+      rescue:
+        - name: Print replica upgrade failure
+          ansible.builtin.debug:
+            msg: "FAILED upgrading replica {{ inventory_hostname }} — aborting upgrade"
+
+        - name: Fail play on replica upgrade error
+          ansible.builtin.fail:
+            msg: "Upgrade aborted — replica {{ inventory_hostname }} failed to upgrade"
+
+      always:
+        - name: Print replica upgrade progress
+          ansible.builtin.debug:
+            msg: "Upgrade attempt complete for replica {{ inventory_hostname }}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 3 — Upgrade masters (serial: 1)
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Upgrade Redis masters
+  hosts: redis_masters
+  serial: 1
+  gather_facts: false
+  vars:
+    redis_port: 6379
+    redis_build_dir: /tmp/redis-build
+    redis_version: "{{ target_version }}"
+
+  tasks:
+    - name: Upgrade master {{ inventory_hostname }}
+      block:
+        - name: Get this master's node ID
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+            grep 'myself' | awk '{print $1}'
+          args:
+            executable: /bin/bash
+          register: master_node_id
+          changed_when: false
+
+        - name: Find this master's replica address
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+            awk -v id="{{ master_node_id.stdout | trim }}" '$4 == id {print $2; exit}' |
+            cut -d@ -f1
+          args:
+            executable: /bin/bash
+          register: replica_addr
+          changed_when: false
+
+        - name: Set replica connection facts
+          ansible.builtin.set_fact:
+            replica_ip: "{{ replica_addr.stdout.split(':')[0] }}"
+            replica_port: "{{ replica_addr.stdout.split(':')[1] }}"
+
+        - name: Trigger CLUSTER FAILOVER on replica
+          ansible.builtin.shell: >
+            redis-cli -h {{ replica_ip }} -p {{ replica_port }} CLUSTER FAILOVER
+          args:
+            executable: /bin/bash
+          register: failover_output
+          changed_when: true
+
+        - name: Wait for failover — this master becomes replica
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster nodes |
+            grep 'myself' | grep -E '(slave|replica)'
+          args:
+            executable: /bin/bash
+          register: failover_check
+          until: failover_check.rc == 0
+          retries: 40
+          delay: 3
+          changed_when: false
+
+        - name: Stop Redis
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} shutdown nosave ||
+            pkill -f redis-server ||
+            true
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Install new Redis version
+          ansible.builtin.include_tasks:
+            file: ../roles/redis/tasks/install.yml
+
+        - name: Start Redis
+          ansible.builtin.shell: >
+            redis-server /etc/redis/redis.conf --daemonize yes
+          args:
+            executable: /bin/bash
+          changed_when: true
+
+        - name: Wait for Redis port
+          ansible.builtin.wait_for:
+            host: "{{ ansible_host }}"
+            port: "{{ redis_port }}"
+            timeout: 60
+
+        - name: Wait for master_link_status:up
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} info replication |
+            grep 'master_link_status:up'
+          args:
+            executable: /bin/bash
+          register: master_link_status
+          until: master_link_status.rc == 0
+          retries: 20
+          delay: 3
+          changed_when: false
+
+        - name: Wait for cluster_state:ok
+          ansible.builtin.shell: >
+            redis-cli -h {{ ansible_host }} -p {{ redis_port }} cluster info |
+            grep 'cluster_state:ok'
+          args:
+            executable: /bin/bash
+          register: master_cluster_state
+          until: master_cluster_state.rc == 0
+          retries: 40
+          delay: 3
+          changed_when: false
+
+      rescue:
+        - name: Print master upgrade failure
+          ansible.builtin.debug:
+            msg: "FAILED upgrading master {{ inventory_hostname }} — aborting upgrade"
+
+        - name: Fail play on master upgrade error
+          ansible.builtin.fail:
+            msg: "Upgrade aborted — master {{ inventory_hostname }} failed to upgrade"
+
+      always:
+        - name: Print master upgrade progress
+          ansible.builtin.debug:
+            msg: "Upgrade attempt complete for master {{ inventory_hostname }}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 4 — Post-upgrade: assert all nodes on target version
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Post-upgrade version assertion
+  hosts: redis_nodes
+  gather_facts: false
+  vars:
+    redis_port: 6379
+
+  tasks:
+    - name: Get installed version
+      ansible.builtin.shell: >
+        redis-cli -h {{ ansible_host }} -p {{ redis_port }} info server |
+        grep '^redis_version' | cut -d: -f2 | tr -d '\r\n '
+      args:
+        executable: /bin/bash
+      register: post_version
+      changed_when: false
+
+    - name: Assert target version is installed
+      ansible.builtin.assert:
+        that: post_version.stdout == target_version
+        fail_msg: "{{ ansible_host }} reports {{ post_version.stdout }}, expected {{ target_version }}"
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Play 5 — Post-upgrade: data verify + completion message
+# ─────────────────────────────────────────────────────────────────────────────
+- name: Post-upgrade data verify and completion
+  hosts: redis_masters[0]
+  gather_facts: false
+  vars:
+    redis_port: 6379
+
+  tasks:
+    - name: Copy verify script to node
+      ansible.builtin.copy:
+        src: ../../scripts/verify_keys.py
+        dest: /tmp/verify_keys.py
+        mode: '0755'
+
+    - name: Run post-upgrade data verify
+      ansible.builtin.shell: >
+        python3 /tmp/verify_keys.py 1000 {{ ansible_host }} {{ redis_port }}
+      args:
+        executable: /bin/bash
+      register: post_verify
+      failed_when: false
+      changed_when: false
+
+    - name: Parse post-upgrade verify result
+      ansible.builtin.set_fact:
+        post_verify_result: "{{ post_verify.stdout | from_json }}"
+
+    - name: Assert post-upgrade data integrity
+      ansible.builtin.assert:
+        that: post_verify_result.pass | bool
+        fail_msg: "Post-upgrade data check failed — {{ post_verify_result.missing }} missing, {{ post_verify_result.mismatched }} mismatched"
+
+    - name: Print upgrade complete
+      ansible.builtin.debug:
+        msg: "UPGRADE COMPLETE — all nodes on v{{ target_version }}, data integrity verified ({{ post_verify_result.total }}/{{ post_verify_result.total }} keys)"
